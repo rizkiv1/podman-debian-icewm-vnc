@@ -8,6 +8,12 @@ cleanup() {
 trap cleanup SIGINT SIGTERM
 mkdir -p $STARTUP_DIR/logs
 
+if [[ ! -w "$HOME" ]]; then
+    echo "ERROR: $HOME is not writable by UID $(id -u), GID $(id -g)." >&2
+    echo "If $HOME is a host bind mount, fix its ownership/permissions on the host." >&2
+    exit 1
+fi
+
 # Seed the default configuration into a fresh home directory (e.g. a host bind mount)
 if [[ -d /defaults && ! -e "$HOME/.icewm" ]]; then
     echo "Seeding default home files..."
@@ -44,7 +50,11 @@ vnc_cmd="vncserver $DISPLAY -depth $VNC_COL_DEPTH -geometry $VNC_RESOLUTION Pass
 if [[ ${VNC_PASSWORDLESS:-} == "true" ]]; then
     vnc_cmd="${vnc_cmd} -SecurityTypes None --I-KNOW-THIS-IS-INSECURE"
 fi
-$vnc_cmd >$STARTUP_DIR/logs/vnc_startup.log 2>&1
+$vnc_cmd >$STARTUP_DIR/logs/vnc_startup.log 2>&1 || {
+    echo "ERROR: VNC server failed to start:" >&2
+    cat $STARTUP_DIR/logs/vnc_startup.log >&2
+    exit 1
+}
 
 echo "Starting IceWM..."
 # Disable screensaver and power management

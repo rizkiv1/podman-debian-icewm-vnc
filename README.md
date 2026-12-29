@@ -18,6 +18,7 @@ This repository contains a Podman Debian container image with an IceWM VNC envir
 - Replaced xterm with alacritty for a more modern terminal experience
 - Added a compose.yaml file for easier container management
 - Added an optional volume mount to persist data in the container's home directory
+- Added a `headless` user (UID/GID `1000`) so TigerVNC can resolve the runtime user via `/etc/passwd`
 - Removed extraneous code and dependencies and replaced vim with nano
 
 ## Usage
@@ -55,7 +56,7 @@ sudo chown -R 1000:1000 ./headless
 podman-compose up -d
 ```
 
-The container runs as numeric UID `1000` (GID `0`) with `HOME=/headless`; there is no `headless` user in `/etc/passwd`. On first start with an empty host directory, `/startup/startup.sh` seeds the default IceWM configuration from `/defaults` into `/headless`. Existing files in the host directory are never overwritten, and seeding only happens when `~/.icewm` is missing (delete `headless/.icewm` to restore the defaults on the next start).
+The container runs as user `headless` (UID `1000`, GID `1000`) with `HOME=/headless`. On first start with an empty host directory, `/startup/startup.sh` seeds the default IceWM configuration from `/defaults` into `/headless`. Existing files in the host directory are never overwritten, and seeding only happens when `~/.icewm` is missing (delete `headless/.icewm` to restore the defaults on the next start).
 
 Back up the container's home directory by stopping the container and archiving the host directory:
 
@@ -78,6 +79,22 @@ Notes:
 - `~/.config/tigervnc/passwd` is regenerated from `VNC_PASSWORD` on every start.
 - With rootless Podman, UID mapping shifts container UID `1000` to a subordinate UID on the host. Use `podman run --userns=keep-id ...` or the `:U` volume option so the container can write to the host directory.
 - Replace `podman-compose` with `docker compose` if you are using Docker.
+
+### Troubleshooting the home mount
+
+If startup fails with `cp: cannot create directory '/headless/./.icewm': Permission denied` (or `ERROR: /headless is not writable by UID 1000, GID 1000.`), the host directory is not writable by the container's UID. Docker and Podman create a missing bind-mount source directory as `root:root`, so fix ownership on the host and restart:
+
+```sh
+sudo chown -R 1000:1000 ./headless
+docker compose -f compose.minimal.yaml up -d
+```
+
+On SELinux-enabled hosts, also add the `:z` option to the bind mount:
+
+```yaml
+    volumes:
+      - ./headless:/headless:z
+```
 
 ## Configuration
 
