@@ -20,6 +20,7 @@ WORKDIR $HOME
 ADD ./src/common/install $INSTALL_DIR
 ADD ./src/debian/install $INSTALL_DIR
 ADD ./src/common/home $HOME
+ADD ./src/common/home /defaults
 ADD ./src/common/startup $STARTUP_DIR
 
 RUN $INSTALL_DIR/update.sh

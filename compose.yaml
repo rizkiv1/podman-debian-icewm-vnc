@@ -10,9 +10,7 @@ services:
       #- VNC_PASSWORD=vncpassword
       #- VNC_PASSWORDLESS=false
     shm_size: 512mb
-    # Uncomment `volumes` sections to persist data in the container's home directory
+    # Uncomment the `volumes` section to persist data in a host directory
+    # (e.g. for easier backup/restore). Default IceWM configs are seeded on first start.
     #volumes:
-      #- mount:/headless/
-
-#volumes:
-#  mount:
+      #- ./headless:/headless

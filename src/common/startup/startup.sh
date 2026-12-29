@@ -8,6 +8,12 @@ cleanup() {
 trap cleanup SIGINT SIGTERM
 mkdir -p $STARTUP_DIR/logs
 
+# Seed the default configuration into a fresh home directory (e.g. a host bind mount)
+if [[ -d /defaults && ! -e "$HOME/.icewm" ]]; then
+    echo "Seeding default home files..."
+    cp -rn /defaults/. "$HOME/"
+fi
+
 echo "Setting VNC password..."
 mkdir -p "$HOME/.config/tigervnc"
 PASSWD_PATH="$HOME/.config/tigervnc/passwd"
@@ -18,9 +24,15 @@ fi
 echo "$VNC_PASSWORD" | vncpasswd -f >>$PASSWD_PATH
 chmod 600 $PASSWD_PATH
 
-echo "Starting noVNC..."
-websockify --web=/usr/share/novnc/ $NO_VNC_PORT localhost:$VNC_PORT >$STARTUP_DIR/logs/novnc_startup.log 2>&1 &
-PID_SUB=$!
+if command -v websockify >/dev/null 2>&1; then
+    echo "Starting noVNC..."
+    websockify --web=/usr/share/novnc/ $NO_VNC_PORT localhost:$VNC_PORT >$STARTUP_DIR/logs/novnc_startup.log 2>&1 &
+    PID_SUB=$!
+else
+    echo "noVNC is not installed, skipping..."
+    sleep infinity &
+    PID_SUB=$!
+fi
 
 echo "Cleaning up any existing VNC server instances..."
 vncserver -kill $DISPLAY &>$STARTUP_DIR/logs/vnc_startup.log ||
